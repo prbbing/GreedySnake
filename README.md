@@ -1,6 +1,6 @@
 # GreedySnake · Particle physics
 
-A classroom game about connecting particles at Feynman vertices on a 31 × 31 board. Choose [QED](https://prbbing.github.io/GreedySnake/#qed) or [W decays](https://prbbing.github.io/GreedySnake/#w). Each stage tracks its own best score. The gold leg becomes your next particle.
+A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed) or [W decays](https://prbbing.github.io/GreedySnake/#w). Each stage tracks its own best score. The gold leg becomes your next particle.
 
 ## Play
 

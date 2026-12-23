@@ -5,53 +5,69 @@
 <title>GreedySnake · Particle physics</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#091722;color:#eff7fa;font:16px system-ui;display:grid;min-height:100svh;place-items:center}
-main{width:min(94vw,1120px);padding:16px 0}
-header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1.5px;margin:0}
-b,span{color:#a6f58b}
-small,h3{font:bold 12px monospace;letter-spacing:1px;color:#9fb6c7}
-section{margin:18px 0;align-items:flex-start;gap:24px}
-canvas{width:min(71%,79svh);border-radius:16px;border:2px solid #355266;touch-action:none}
-aside{flex:1}
-article{background:#122939;border-radius:16px;padding:18px}
-h3{margin:0 0 8px}
-strong{font: bold 32px Georgia;color:#a6f58b}
-p{line-height:1.5;color:#c5d7e3;margin:10px 0}
-button{background:#a6f58b;color:#091722;font:bold 16px system-ui;border:0;border-radius:10px;padding:12px;width:100%;cursor:pointer;margin-top:12px}
-#info{font-size:14px;min-height:64px}
+body{margin:0;background:#091722;color:#eff7fa;font:14px system-ui}
+main{height:100svh;padding:10px 1vw;display:flex;flex-direction:column;gap:7px}
+header,article,nav,.tips{display:flex;align-items:center;gap:12px}
+header,.tips{justify-content:space-between}
+h1{font-size:25px;letter-spacing:-1px;margin:0}
+span,b,strong{color:#a6f58b}
+small{font:bold 13px monospace;color:#b6ccda}
+nav{gap:5px}
+nav a,button{padding:8px 14px;background:#183447;color:#c5d7e3;border-radius:9px;text-decoration:none;font:bold 14px system-ui;border:none;cursor:pointer}
+nav a[aria-current],button{background:#a6f58b;color:#091722}
+button{min-width:100px}
+article{background:#122939;border-radius:12px;padding:6px 12px}
+strong{font:bold 26px Georgia;min-width:38px}
+#rule{flex:1}
+.tips{font-size:13px;color:#b9cddd;min-height:20px}
+#info{color:#eff7fa}
 em{color:#78daff;font-style:normal}
 i{color:#ffd16d;font-style:normal}
-footer{font-size:13px;color:#9fb6c7}
-@media(max-width:830px){main{max-width:520px}section{display:block;margin:10px 0}canvas{width:100%}article{margin-top:8px;padding:10px}strong{font-size:22px}p,#info{font-size:14px;margin:5px 0;min-height:0}button{margin-top:4px;padding:8px}h3{display:inline}footer{flex-wrap:wrap;gap:4px}}
-nav{display:flex;gap:8px}
-nav a{padding:9px 14px;background:#183447;color:#c5d7e3;border-radius:9px;text-decoration:none;font-weight:bold;font-size:14px}
-nav a[aria-current]{background:#a6f58b;color:#091722}
+section{flex:1;min-height:260px;display:grid;place-items:center;grid-template:100% / 100%}
+canvas{width:100%;height:100%;object-fit:contain;touch-action:none;min-width:0;min-height:0}
+@media(max-width:900px){
+ main{padding:6px;gap:5px;font-size:13px}
+ header,article,.tips{flex-wrap:wrap;gap:5px 10px}
+ h1{font-size:21px}
+ article{padding:5px 8px}
+ #rule{flex-basis:65%}
+ .tips{font-size:12px}
+ nav a,button{font-size:13px;padding:6px 10px}
+ button{min-width:76px}
+}
+@media(max-width:610px){nav{order:3;width:100%}button{margin-left:auto}#info{min-height:32px}}
 </style>
 <main>
-<header><h1>Greedy<span>Snake</span></h1><small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small></header>
-<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a></nav>
-<section>
-<canvas width="1860" height="1860" aria-label="Steer the green snake into a matching diagram"></canvas>
-<aside>
+<header>
+<h1>Greedy<span>Snake</span></h1>
+<small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small>
+<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><button>Play</button></nav>
+</header>
 <article>
-<h3>YOUR HEAD </h3><strong id="head"></strong>
-<p id="rule"></p>
-<p><em>Blue</em> marks the connection. <i>Gold</i> becomes your next head.</p>
-<button>Play</button>
+<small>HEAD</small><strong id="head"></strong>
+<div id="rule"></div>
+<div><em>Blue</em> connects · <i>Gold</i> becomes your head</div>
 </article>
-<p id="info" aria-live="polite"></p>
-<p>Use arrows, WASD or swipes. Space pauses. Avoid walls and your tail.</p>
-</aside>
-</section>
-<footer><div>Each match earns 10 points. A wrong match ends the round.</div><div>Vertex puzzle · Kinematics omitted</div></footer>
+<div class="tips"><div id="info" aria-live="polite"></div><div>Arrows, WASD or swipe · Space pauses · Avoid walls, your tail and wrong matches</div></div>
+<section><canvas width="1860" height="1860" aria-label="Steer the green snake into a matching diagram"></canvas></section>
 </main>
 <script>
 const $=s=>document.querySelector(s),board=$('canvas'),c=board.getContext('2d')
 const particles=['γ','e⁻','e⁺'],green='#a6f58b',blue='#78daff',gold='#ffd16d',white='#eff7fa'
 const rules=['Join a γ line or complete the missing photon leg of an e⁺e⁻ pair.','Follow an e⁻ into a vertex or add the missing e⁻ beside γ and e⁺.','Follow an e⁺ into a vertex or add the missing e⁺ beside γ and e⁻.']
 let body,head,dir,queue,state,timer,cards,score,best=0,message
-const N=31,mid=480,flavours=['e','μ','τ']
+let N=31,rows=31
+// Keep square cells and freeze the board dimensions throughout a round.
+function fitBoard(){
+ const area=$('section')
+ const ratio=area.clientWidth/area.clientHeight || 1
+ N=Math.max(31,Math.min(101,2*Math.round((31*ratio-1)/2)+1))
+ rows=Math.max(31,Math.min(81,2*Math.round((31/ratio-1)/2)+1))
+ board.width=N*60
+ board.height=rows*60
+}
+window.onresize=()=>{if(state==='ready')reset()}
+const flavours=['e','μ','τ']
 let weak,key
 function stage(){
  clearTimeout(timer)
@@ -95,13 +111,16 @@ function inside(p,t){
  return Math.abs(x-t.x)<=3&&Math.abs(y-t.y)<=3
 }
 function deal(){
- // Nine disjoint 7 by 7 slots. Keep the immediate path clear.
+ // Disjoint slots across the full board. Keep the immediate path clear.
  let slots=[]
- for(let y of [5,15,25])for(let x of [5,15,25]){
+ const cx=(N-1)/2,cy=(rows-1)/2
+ for(let y=cy-Math.floor((cy-4)/10)*10;y<=rows-5;y+=10)
+ for(let x=cx-Math.floor((cx-4)/10)*10;x<=N-5;x+=10){
  const t={x,y}
  if(!body.some(p=>inside(p,t))&&![1,2].some(n=>inside(body[0]+n*dir,t)))slots.push(t)
  }
- if(!score)slots=[{x:25,y:15},{x:15,y:5},{x:5,y:25},{x:25,y:25},{x:5,y:5},{x:25,y:5}]
+ if(!score)slots=[[10,0],[0,-10],[4-cx,cy-4],[cx-4,cy-4],[4-cx,4-cy],[cx-4,4-cy]]
+   .map(([x,y])=>({x:cx+x,y:cy+y}))
  if(slots.length<3){state='won';message='Board mastered! You filled the available diagram space.';return}
  if(weak){
    cards=weakCards().slice(0,slots.length).map(t=>({
@@ -118,8 +137,12 @@ function deal(){
  })
 }
 function reset(){
- body=[mid,mid-1,mid-2,mid-3];score=0;head=weak?'W⁻':0;dir=1;queue=[];state='ready'
+ score=0;head=weak?'W⁻':0;dir=1;queue=[];state='ready'
  message=weak?'Go straight for an electron or up for a muon. Watch for mismatched flavours.':'Start straight for the γ line on the right, or turn up for the e⁺e⁻ pair.'
+ updateHeader()
+ fitBoard()
+ const mid=(N*rows-1)/2
+ body=[mid,mid-1,mid-2,mid-3]
  deal();draw()
 }
 function box(x,y,w,h,r,color){
@@ -164,7 +187,7 @@ function weakDiagram(t){
  box(-7,-7,14,14,7,white)
 }
 function diagram(t){
- c.save();c.translate(t.x*60+30,t.y*60+30);c.scale(2.35,2.35)
+ c.save();c.translate(t.x*60+30,t.y*60+30);c.scale(2.1,2.1)
  box(-86,-86,172,172,18,'#29465c');box(-83,-83,166,166,16,'#112637')
  if(weak){weakDiagram(t);c.restore();return}
  if(t.gap){
@@ -179,7 +202,7 @@ function diagram(t){
  })
  box(-7,-7,14,14,7,white);c.restore()
 }
-function draw(){
+function updateHeader(){
  $('#score').textContent=score;$('#best').textContent=best
  $('#head').textContent=nameOf(head)
  $('#rule').textContent=!weak?rules[head]:head[0]==='W'
@@ -187,8 +210,12 @@ function draw(){
    :'Fill ? with '+head+'. Trace a W decay back to its parent, or complete a Z or virtual photon pair to follow the opposite charge.'
  $('#info').textContent=message
  $('button').textContent=({playing:'Pause',ready:'Play',paused:'Resume',over:'Retry',won:'Play again'})[state]
- c.fillStyle='#0e2130';c.fillRect(0,0,1860,1860)
- for(let p=0;p<N*N;p++){const [x,y]=xy(p);box(x*60+27,y*60+27,6,6,3,'#294354')}
+}
+function draw(){
+ updateHeader()
+ c.fillStyle='#0e2130';c.fillRect(0,0,board.width,board.height)
+ for(let p=0;p<N*rows;p++){const [x,y]=xy(p);box(x*60+27,y*60+27,6,6,3,'#294354')}
+ c.strokeStyle="#355266";c.lineWidth=6;c.strokeRect(0,0,board.width,board.height)
  cards.forEach(diagram)
  body.forEach((p,i)=>{
  const [x,y]=xy(p)
@@ -196,9 +223,9 @@ function draw(){
  if(!i)label(nameOf(head),x*60+30,y*60+28,weak?33:42,'#091722')
  })
  if(['paused','over','won'].includes(state)){
- box(0,0,1860,1860,0,'#04111bbb')
- label(({paused:'Paused',over:'Round over',won:'Board mastered'})[state],930,850,120)
- label(message,930,1010,52,green)
+ box(0,0,board.width,board.height,0,'#04111bbb')
+ label(({paused:'Paused',over:'Round over',won:'Board mastered'})[state],board.width/2,board.height/2-80,120)
+ label(message,board.width/2,board.height/2+80,52,green)
  }
 }
 function schedule(){timer=setTimeout(step,Math.max(180,360-score*.8))}
@@ -206,7 +233,7 @@ function stop(reason){state='over';message=reason;draw()}
 function step(){
  dir=queue.shift()??dir
  const p=body[0]+dir
- if(p<0||p>=N*N||Math.abs(p%N-body[0]%N)>1)return stop('You hit the wall.')
+ if(p<0||p>=N*rows||Math.abs(p%N-body[0]%N)>1)return stop('You hit the wall.')
  const t=cards.find(t=>inside(p,t))
  if(body.slice(0,t?body.length:-1).includes(p))return stop('You caught your tail.')
  if(t&&weak&&!t.valid)return stop('The charged lepton and neutrino flavours must match.')

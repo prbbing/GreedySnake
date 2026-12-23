@@ -66,5 +66,13 @@ cards[0]={...cards[5],x:25,y:15}
 for(let i=0;i<7;i++)step()
 assert.equal(state,'over')
 assert.match(message,/flavours/)
+for(const [w,h] of [[1440,740],[390,610],[1024,768]]){
+ board.clientWidth=w;board.clientHeight=h;reset()
+ assert.ok(Math.abs(N/rows-w/h)<0.04)
+ assert.ok(cards.every(t=>t.x>=3&&t.y>=3&&t.x<N-3&&t.y<rows-3))
+ steer(-N);for(let i=0;i<7;i++)step()
+ assert.equal(head,"μ⁻")
+ assert.ok(cards.every(t=>!body.some(p=>inside(p,t))))
+}
 `,env)
 console.log('Opening moves, vertex rules, placement and mismatch checks passed.')
