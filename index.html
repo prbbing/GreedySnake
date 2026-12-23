@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreedySnake · QED</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091722;color:#eff7fa;font:16px system-ui;display:grid;min-height:100svh;place-items:center}
+main{width:min(94vw,920px);padding:16px 0}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1.5px;margin:0}
+b,span{color:#a6f58b}
+small,h3{font:bold 12px monospace;letter-spacing:1px;color:#9fb6c7}
+section{margin:18px 0;align-items:flex-start;gap:24px}
+canvas{width:min(66%,76svh);border-radius:16px;border:2px solid #355266;touch-action:none}
+aside{flex:1}
+article{background:#122939;border-radius:16px;padding:18px}
+h3{margin:0 0 8px}
+strong{font: bold 32px Georgia;color:#a6f58b}
+p{line-height:1.5;color:#c5d7e3;margin:10px 0}
+button{background:#a6f58b;color:#091722;font:bold 16px system-ui;border:0;border-radius:10px;padding:12px;width:100%;cursor:pointer;margin-top:12px}
+#info{font-size:14px;min-height:64px}
+em{color:#78daff;font-style:normal}
+i{color:#ffd16d;font-style:normal}
+footer{font-size:13px;color:#9fb6c7}
+@media(max-width:740px){main{max-width:520px}section{display:block;margin:10px 0}canvas{width:100%}article{margin-top:8px;padding:10px}strong{font-size:22px}p,#info{font-size:14px;margin:5px 0;min-height:0}button{margin-top:4px;padding:8px}h3{display:inline}footer{flex-wrap:wrap;gap:4px}}
+</style>
+<main>
+<header><h1>Greedy<span>Snake</span> <small>QED</small></h1><small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small></header>
+<section>
+<canvas width="900" height="900" aria-label="Steer the green snake into a matching diagram"></canvas>
+<aside>
+<article>
+<h3>YOUR HEAD </h3><strong id="head"></strong>
+<p id="rule"></p>
+<p><em>Blue</em> marks the connection. <i>Gold</i> becomes your next head.</p>
+<button>Play</button>
+</article>
+<p id="info" aria-live="polite"></p>
+<p>Use arrows, WASD or swipes. Space pauses. Avoid walls and your tail.</p>
+</aside>
+</section>
+<footer><div>Each match earns 10 points. A wrong match ends the round.</div><div>QED vertex puzzle · Kinematics omitted</div></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),board=$('canvas'),c=board.getContext('2d')
+const particles=['γ','e⁻','e⁺'],green='#a6f58b',blue='#78daff',gold='#ffd16d',white='#eff7fa'
+const rules=['Join a γ line or complete the missing photon leg of an e⁺e⁻ pair.','Follow an e⁻ into a vertex or add the missing e⁻ beside γ and e⁺.','Follow an e⁺ into a vertex or add the missing e⁺ beside γ and e⁻.']
+let body,head,dir,queue,state,timer,cards,score,best=0,message
+try{best=Number(localStorage.qedSnake)||0}catch{}
+const xy=p=>[p%15,Math.floor(p/15)]
+function inside(p,t){
+ const [x,y]=xy(p)
+ return Math.abs(x-t.x)<=1&&Math.abs(y-t.y)<=1
+}
+function deal(){
+ // Nine disjoint 3 by 3 slots. Keep the immediate path clear.
+ let slots=[]
+ for(let y of [2,7,12])for(let x of [2,7,12]){
+ const t={x,y}
+ if(!body.some(p=>inside(p,t))&&![1,2].some(n=>inside(body[0]+n*dir,t)))slots.push(t)
+ }
+ if(!score)slots=[{x:12,y:7},{x:7,y:2},{x:2,y:12},{x:12,y:12}]
+ if(slots.length<3){state='won';message='Board mastered! You filled the available diagram space.';return}
+ cards=[head,head,(head+1)%3,(head+2)%3].slice(0,slots.length).map((input,j)=>{
+ const slot=slots.splice(score?Math.floor(Math.random()*slots.length):0,1)[0]
+ const gap=j===1||(j>1&&Math.random()<.5)
+ // All legs are labelled in the outgoing convention for an incomplete vertex.
+ const outputs=input===0?[1,2]:[0,gap?3-input:input]
+ return {...slot,input,gap,out:outputs[Math.floor(Math.random()*2)],outputs}
+ })
+}
+function reset(){
+ body=[112,111,110,109];head=score=0;dir=1;queue=[];state='ready'
+ message='Start straight for the γ line on the right, or turn up for the e⁺e⁻ pair.'
+ deal();draw()
+}
+function box(x,y,w,h,r,color){
+ c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+}
+function label(s,x,y,size,color=white){
+ c.fillStyle=color;c.font='bold '+size+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)
+}
+function leg(k,x,y,color,incoming=false){
+ c.save();c.rotate(Math.atan2(y,x))
+ const len=Math.hypot(x,y)
+ c.strokeStyle=color;c.lineWidth=4;c.beginPath();c.moveTo(0,0)
+ for(let j=1;j<=60;j++)c.lineTo(len*j/60,k?0:6*Math.sin(j*Math.PI/6))
+ c.stroke()
+ if(k){
+ c.translate(len/2,0)
+ if((k===2)!==incoming)c.rotate(Math.PI)
+ c.fillStyle=color;c.beginPath();c.moveTo(10,0);c.lineTo(-7,-8);c.lineTo(-7,8);c.fill()
+ }
+ c.restore()
+}
+function diagram(t){
+ c.save();c.translate(t.x*60+30,t.y*60+30)
+ box(-86,-86,172,172,18,'#29465c');box(-83,-83,166,166,16,'#112637')
+ if(t.gap){
+ c.strokeStyle=blue;c.lineWidth=3;c.setLineDash([6,6]);c.beginPath();c.moveTo(-48,0);c.lineTo(0,0);c.stroke();c.setLineDash([])
+ label('?',-63,0,34,blue)
+ }else{
+ leg(t.input,-48,0,blue,true);label(particles[t.input],-61,-24,32,blue)
+ }
+ t.outputs.forEach((k,j)=>{
+ const sign=j?1:-1,color=k===t.out?gold:white
+ leg(k,44,sign*38,color);label(particles[k],48,sign*60,32,color)
+ })
+ box(-7,-7,14,14,7,white);c.restore()
+}
+function draw(){
+ $('#score').textContent=score;$('#best').textContent=best
+ $('#head').textContent=particles[head];$('#rule').textContent=rules[head]
+ $('#info').textContent=message
+ $('button').textContent=({playing:'Pause',ready:'Play',paused:'Resume',over:'Retry',won:'Play again'})[state]
+ c.fillStyle='#0e2130';c.fillRect(0,0,900,900)
+ for(let p=0;p<225;p++){const [x,y]=xy(p);box(x*60+27,y*60+27,6,6,3,'#294354')}
+ cards.forEach(diagram)
+ body.forEach((p,i)=>{
+ const [x,y]=xy(p)
+ box(x*60+2,y*60+2,56,56,15,i?'#58b392':green)
+ if(!i)label(particles[head],x*60+30,y*60+28,42,'#091722')
+ })
+ if(['paused','over','won'].includes(state)){
+ box(0,0,900,900,0,'#04111bbb')
+ label(({paused:'Paused',over:'Round over',won:'Board mastered'})[state],450,420,64)
+ label(message,450,496,26,green)
+ }
+}
+function schedule(){timer=setTimeout(step,Math.max(180,360-score*.8))}
+function stop(reason){state='over';message=reason;draw()}
+function step(){
+ dir=queue.shift()??dir
+ const p=body[0]+dir
+ if(p<0||p>=225||Math.abs(p%15-body[0]%15)>1)return stop('You hit the wall.')
+ const t=cards.find(t=>inside(p,t))
+ if(body.slice(0,t?body.length:-1).includes(p))return stop('You caught your tail.')
+ if(t&&t.input!==head)return stop('That diagram needs '+particles[t.input]+'. Your head was '+particles[head]+'.')
+ body.unshift(p)
+ if(!t)body.pop()
+ else{
+ message=particles[head]+(t.gap?' completed the vertex.':' joined the matching line.')+' Follow '+particles[t.out]+' next.'
+ head=t.out;score+=10
+ if(score>best){best=score;try{localStorage.qedSnake=best}catch{}}
+ deal()
+ }
+ draw();if(state==='playing')schedule()
+}
+function toggle(){
+ clearTimeout(timer)
+ if(state==='over'||state==='won')reset()
+ state=state==='playing'?'paused':'playing'
+ draw();if(state==='playing')schedule()
+}
+function steer(d){
+ if(state==='ready')toggle()
+ if(state==='playing'&&queue.length<2&&Math.abs(queue.at(-1)??dir)!==Math.abs(d))queue.push(d)
+}
+$('button').onclick=toggle
+window.onkeydown=e=>{
+ const d=({arrowup:-15,w:-15,arrowdown:15,s:15,arrowleft:-1,a:-1,arrowright:1,d:1})[e.key.toLowerCase()]
+ if(d||e.code==='Space'){e.preventDefault();if(!e.repeat)d?steer(d):toggle()}
+}
+let start
+board.onpointerdown=e=>{board.setPointerCapture(e.pointerId);start=e}
+board.onpointerup=e=>{
+ if(!start)return
+ const x=e.clientX-start.clientX,y=e.clientY-start.clientY
+ start=null
+ if(Math.max(Math.abs(x),Math.abs(y))>12)steer(Math.abs(x)>Math.abs(y)?Math.sign(x):15*Math.sign(y))
+ else if(state!=='playing')toggle()
+}
+document.onvisibilitychange=()=>{if(document.hidden&&state==='playing')toggle()}
+reset()
+</script>
+</html>
