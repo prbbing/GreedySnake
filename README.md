@@ -8,7 +8,7 @@ A classroom game about connecting particles at Feynman vertices on a responsive 
 
 Choose Easy Mode, Normal Mode (default), or Hard Mode in the menu. The snake starts at 540, 360, or 240 milliseconds per move respectively and speeds up as you score. You can change modes mid-game. Your browser remembers the setting across stages. Scores and rankings remain shared across modes within each stage.
 
-Open `index.html` in a browser. No installation, build step or account is required. Use the arrow keys, WASD or swipes to steer. Press Space or tap the button to pause.
+Open `index.html` in a browser. No installation, build step or account is required. Use the arrow keys, WASD or swipes to steer. While moving, tap the arrow or WASD key pointing in your current direction to advance one cell immediately. Hold it for double speed until you release it or turn. Press Space or tap the button to pause.
 
 In QED, try both opening moves. Go straight to connect two photon lines, or turn up to complete the electron–positron vertex. Each match adds one segment and 10 points. A mismatch, a wall or your own tail ends the round. The best score stays in your browser.
 

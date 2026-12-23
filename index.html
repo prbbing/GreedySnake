@@ -71,7 +71,7 @@ input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff
 <div id="rule"></div>
 <div><em>Blue</em> connects · <i>Gold</i> becomes your head</div>
 </article>
-<div class="tips"><div id="info" aria-live="polite"></div><div>Arrows, WASD or swipe · Space pauses · Avoid walls, your tail and wrong matches</div></div>
+<div class="tips"><div id="info" aria-live="polite"></div><div>Arrows, WASD or swipe · Tap forward to step or hold to boost · Space pauses</div></div>
 <section><canvas width="1860" height="1860" aria-label="Steer the green snake into a matching diagram"></canvas></section>
 </main>
 <dialog id="scores" aria-labelledby="title">
@@ -323,6 +323,7 @@ function deal(){
  })
 }
 function reset(){
+ boostKey=null
  score=0;head=higgs?'H':qcd?'g':weak?'W⁻':0;dir=1;queue=[];state='ready'
  message=higgs?'Straight for three Higgs legs, up for a top-quark loop. Vertices can include virtual particles.':qcd?'Straight for three gluons, up for four. Avoid lepton traps.':weak?'Go straight for an electron or up for a muon. Watch for mismatched flavours.':'Start straight for the γ line on the right, or turn up for the e⁺e⁻ pair.'
  updateHeader()
@@ -478,7 +479,21 @@ difficulty.onchange=()=>{
 function stepDelay(){
  return Math.round(Math.max(180,360-score*.8)*(delayScale.get(difficulty.value)??1))
 }
-function schedule(){timer=setTimeout(step,stepDelay())}
+let boostKey=null,lastMove
+function schedule(){
+ lastMove=Date.now()
+ timer=setTimeout(step,boostKey?Math.round(stepDelay()/2):stepDelay())
+}
+function releaseBoost(){
+ if(!boostKey)return
+ boostKey=null
+ if(state==='playing'){
+   clearTimeout(timer)
+   timer=setTimeout(step,Math.max(0,stepDelay()-(Date.now()-lastMove)))
+ }
+}
+window.onkeyup=e=>{if(e.key.toLowerCase()===boostKey)releaseBoost()}
+window.onblur=releaseBoost
 function stop(reason){state='over';message=reason;draw();showScores(true)}
 function step(){
  dir=queue.shift()??dir
@@ -500,6 +515,7 @@ function step(){
  draw();if(state==='playing')schedule();else if(state==='won')showScores(true)
 }
 function toggle(){
+ boostKey=null
  clearTimeout(timer)
  if(state==='over'||state==='won')reset()
  state=state==='playing'?'paused':'playing'
@@ -507,13 +523,24 @@ function toggle(){
 }
 function steer(d){
  if(state==='ready')toggle()
- if(state==='playing'&&queue.length<2&&Math.abs(queue.at(-1)??dir)!==Math.abs(d))queue.push(d)
+ if(state==='playing'&&queue.length<2&&Math.abs(queue.at(-1)??dir)!==Math.abs(d)){
+   releaseBoost()
+   queue.push(d)
+ }
 }
 $('#play').onclick=toggle
 window.onkeydown=e=>{
  if(panel.open||e.target===difficulty)return
  const d=({arrowup:-N,w:-N,arrowdown:N,s:N,arrowleft:-1,a:-1,arrowright:1,d:1})[e.key.toLowerCase()]
- if(d||e.code==='Space'){e.preventDefault();if(!e.repeat)d?steer(d):toggle()}
+ if(!d&&e.code!=='Space')return
+ e.preventDefault()
+ if(e.repeat)return
+ if(!d)return toggle()
+ if(state==='playing'&&!queue.length&&d===dir){
+   boostKey=e.key.toLowerCase()
+   clearTimeout(timer)
+   step()
+ }else steer(d)
 }
 let start
 board.onpointerdown=e=>{board.setPointerCapture(e.pointerId);start=e}

@@ -18,9 +18,32 @@ function select(selector){
 }
 const storage=new Map()
 const env = { assert,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}, location: {hash:""}, document: { querySelectorAll:()=>[], querySelector:select,createElement:element }, window: {},
-  setTimeout: noop, clearTimeout: noop }
+  setTimeout: (fn,delay)=>({fn,delay}), clearTimeout: t=>{if(t)t.cancelled=true} }
 vm.runInNewContext(script + `
 assert.equal(stepDelay(),360)
+function press(key,repeat=false){window.onkeydown({key,repeat,preventDefault(){}})}
+toggle()
+const origin=body[0],originalTimer=timer
+press('ArrowRight')
+assert.equal(body[0],origin+1)
+assert.ok(originalTimer.cancelled)
+assert.equal(timer.delay,180)
+press('ArrowRight',true)
+assert.equal(body[0],origin+1)
+timer.fn()
+assert.equal(body[0],origin+2)
+window.onkeyup({key:'ArrowRight'})
+assert.equal(boostKey,null)
+assert.ok(timer.delay>180 && timer.delay<=360)
+press('d')
+assert.equal(body[0],origin+3)
+press('ArrowUp')
+assert.equal(boostKey,null)
+timer.fn()
+assert.equal(dir,-N)
+assert.equal(timer.delay,360)
+toggle()
+reset()
 for(const [level,initial,minimum] of [['easy',540,270],['normal',360,180],['hard',240,120]]){
  reset()
  difficulty.value=level
