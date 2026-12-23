@@ -6,13 +6,13 @@ const html = fs.readFileSync(__dirname + '/index.html', 'utf8')
 const script = html.split('<script>')[1].split('</script>')[0]
 const noop = () => {}
 const canvas = { getContext: () => new Proxy({}, { get: () => noop }) }
-const env = { assert, document: { querySelector: () => canvas }, window: {},
+const env = { assert, location: {hash:""}, document: { querySelectorAll:()=>[], querySelector: () => canvas }, window: {},
   setTimeout: noop, clearTimeout: noop }
 vm.runInNewContext(script + `
-for (const direction of [1, -15]) {
+for (const direction of [1, -N]) {
   reset()
   steer(direction)
-  for (let n=0; n<4; n++) step()
+  for (let n=0; n<7; n++) step()
   assert.equal(score, 10)
   assert.equal(body.length, 5)
   assert.ok([1,2].includes(head))
@@ -33,8 +33,38 @@ for (let k=0; k<3; k++) {
 reset()
 toggle()
 cards[0].input=1
-for(let n=0;n<4;n++) step()
+for(let n=0;n<7;n++) step()
 assert.equal(state,'over')
 assert.equal(score,0)
+location.hash='#w'
+stage()
+for(const d of [1,-N]){
+ reset()
+ steer(d)
+ for(let i=0;i<7;i++)step()
+ assert.equal(head,d===1?'e⁻':'μ⁻')
+ assert.equal(score,10)
+}
+for(const sign of ['⁻','⁺'])for(const l of flavours){
+ head='W'+sign
+ const decays=weakCards()
+ assert.equal(decays.filter(t=>t.valid&&t.input===head).length,3)
+ const match=decays.find(t=>t.valid&&t.out===l+sign)
+ assert.equal(match.partner,(sign==='⁻'?'ν̅':'ν')+l)
+ head=match.out
+ const choices=weakCards().filter(t=>t.input===head)
+ assert.equal(choices[0].out,'W'+sign)
+ for(const pair of choices.slice(1)){
+   assert.equal(pair.out,l+opposite(sign))
+   head=pair.out
+   assert.equal(weakCards()[0].out,'W'+opposite(sign))
+ }
+}
+reset()
+toggle()
+cards[0]={...cards[5],x:25,y:15}
+for(let i=0;i<7;i++)step()
+assert.equal(state,'over')
+assert.match(message,/flavours/)
 `,env)
 console.log('Opening moves, vertex rules, placement and mismatch checks passed.')
