@@ -13,7 +13,7 @@ h1{font-size:25px;letter-spacing:-1px;margin:0}
 span,b,strong{color:#a6f58b}
 small{font:bold 13px monospace;color:#b6ccda}
 nav{gap:5px;flex-wrap:wrap}
-nav a,button{padding:8px 14px;background:#183447;color:#c5d7e3;border-radius:9px;text-decoration:none;font:bold 14px system-ui;border:none;cursor:pointer}
+nav a,button,select{padding:8px 14px;background:#183447;color:#c5d7e3;border-radius:9px;text-decoration:none;font:bold 14px system-ui;border:none;cursor:pointer}
 nav a[aria-current],button{background:#a6f58b;color:#091722}
 button{min-width:100px}
 article{background:#122939;border-radius:12px;padding:6px 12px}
@@ -32,10 +32,10 @@ canvas{width:100%;height:100%;object-fit:contain;touch-action:none;min-width:0;m
  article{padding:5px 8px}
  #rule{flex-basis:65%}
  .tips{font-size:12px}
- nav a,button{font-size:13px;padding:6px 10px}
+ nav a,button,select{font-size:13px;padding:6px 10px}
  button{min-width:76px}
 }
-@media(max-width:610px){nav{order:3;width:100%;gap:3px}nav a,button{padding:6px 5px;font-size:12px}button{margin-left:auto}#info{min-height:32px}}
+@media(max-width:610px){nav{order:3;width:100%;gap:3px}nav a,button,select{padding:6px 5px;font-size:12px}button{margin-left:auto}#info{min-height:32px}}
 dialog{color:#eff7fa;background:#112637;border:1px solid #355266;border-radius:18px;width:min(94vw,420px);padding:20px;max-height:90svh}
 dialog::backdrop{background:#04111bd9}
 dialog h2{margin:0;font-size:21px}
@@ -56,7 +56,11 @@ input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff
 <header>
 <h1>Greedy<span>Snake</span></h1>
 <small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small>
-<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><a href="#higgs">04 · Higgs</a><button id="play">Play</button><button id="ranking">Top 20</button></nav>
+<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><a href="#higgs">04 · Higgs</a><select id="difficulty" aria-label="Difficulty">
+<option value="easy">Easy Mode</option>
+<option value="normal" selected>Normal Mode</option>
+<option value="hard">Hard Mode</option>
+</select><button id="play">Play</button><button id="ranking">Top 20</button></nav>
 </header>
 <article>
 <small>HEAD</small><strong id="head"></strong>
@@ -456,7 +460,21 @@ function draw(){
  label(message,board.width/2,board.height/2+80,52,green)
  }
 }
-function schedule(){timer=setTimeout(step,Math.max(180,360-score*.8))}
+const difficulty=$('#difficulty')
+const delayScale=new Map([['easy',1.5],['normal',1],['hard',2/3]])
+try{
+ const saved=localStorage.getItem('greedySnake.difficulty')
+ if(delayScale.has(saved))difficulty.value=saved
+}catch{}
+difficulty.onchange=()=>{
+ try{localStorage.setItem('greedySnake.difficulty',difficulty.value)}catch{}
+ if(state==='playing'){clearTimeout(timer);schedule()}
+ difficulty.blur()
+}
+function stepDelay(){
+ return Math.round(Math.max(180,360-score*.8)*(delayScale.get(difficulty.value)??1))
+}
+function schedule(){timer=setTimeout(step,stepDelay())}
 function stop(reason){state='over';message=reason;draw();showScores(true)}
 function step(){
  dir=queue.shift()??dir
@@ -489,7 +507,7 @@ function steer(d){
 }
 $('#play').onclick=toggle
 window.onkeydown=e=>{
- if(panel.open)return
+ if(panel.open||e.target===difficulty)return
  const d=({arrowup:-N,w:-N,arrowdown:N,s:N,arrowleft:-1,a:-1,arrowright:1,d:1})[e.key.toLowerCase()]
  if(d||e.code==='Space'){e.preventDefault();if(!e.repeat)d?steer(d):toggle()}
 }

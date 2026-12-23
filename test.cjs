@@ -8,7 +8,7 @@ const noop = () => {}
 const canvas = { getContext: () => new Proxy({}, { get: () => noop }) }
 const elements=new Map()
 function element(){
- return {append:noop,replaceChildren:noop,querySelector:noop,focus:noop,
+ return {append:noop,replaceChildren:noop,querySelector:noop,blur:noop,focus:noop,
    showModal(){this.open=true},close(){this.open=false}}
 }
 function select(selector){
@@ -20,6 +20,17 @@ const storage=new Map()
 const env = { assert,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}, location: {hash:""}, document: { querySelectorAll:()=>[], querySelector:select,createElement:element }, window: {},
   setTimeout: noop, clearTimeout: noop }
 vm.runInNewContext(script + `
+assert.equal(stepDelay(),360)
+for(const [level,initial,minimum] of [['easy',540,270],['normal',360,180],['hard',240,120]]){
+ reset()
+ difficulty.value=level
+ difficulty.onchange()
+ assert.equal(stepDelay(),initial)
+ assert.equal(localStorage.getItem('greedySnake.difficulty'),level)
+ score=300
+ assert.equal(stepDelay(),minimum)
+}
+difficulty.value='normal'
 for (const direction of [1, -N]) {
   reset()
   steer(direction)
