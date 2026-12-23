@@ -36,12 +36,27 @@ canvas{width:100%;height:100%;object-fit:contain;touch-action:none;min-width:0;m
  button{min-width:76px}
 }
 @media(max-width:610px){nav{order:3;width:100%;gap:3px}nav a,button{padding:6px 5px;font-size:12px}button{margin-left:auto}#info{min-height:32px}}
+dialog{color:#eff7fa;background:#112637;border:1px solid #355266;border-radius:18px;width:min(94vw,420px);padding:20px;max-height:90svh}
+dialog::backdrop{background:#04111bd9}
+dialog h2{margin:0;font-size:21px}
+dialog p{line-height:1.45}
+dialog header{gap:10px}
+dialog button,#ranking{min-width:0}
+#ranking,#close{background:#29465c;color:white}
+form{display:flex;gap:8px;margin:12px 0}
+input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff;font:16px system-ui}
+#list{max-height:36svh;overflow:auto;padding:0;margin:10px 0}
+#list li{display:grid;grid-template-columns:32px 1fr auto;gap:6px;padding:7px;border-bottom:1px solid #29465c;overflow-wrap:anywhere}
+#list .mine{background:#235044}
+#feedback{color:#a6f58b}
+[hidden]{display:none}
+@media(max-width:440px){nav{flex-wrap:wrap}nav button{min-width:0;margin:0}nav a,nav button{font-size:11px;padding:7px 4px}}
 </style>
 <main>
 <header>
 <h1>Greedy<span>Snake</span></h1>
 <small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small>
-<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><button>Play</button></nav>
+<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><button id="play">Play</button><button id="ranking">Top 20</button></nav>
 </header>
 <article>
 <small>HEAD</small><strong id="head"></strong>
@@ -51,6 +66,17 @@ canvas{width:100%;height:100%;object-fit:contain;touch-action:none;min-width:0;m
 <div class="tips"><div id="info" aria-live="polite"></div><div>Arrows, WASD or swipe · Space pauses · Avoid walls, your tail and wrong matches</div></div>
 <section><canvas width="1860" height="1860" aria-label="Steer the green snake into a matching diagram"></canvas></section>
 </main>
+<dialog id="scores" aria-labelledby="title">
+<header><h2 id="title"></h2><button id="close">Close</button></header>
+<p id="result"></p>
+<form id="entry">
+<input id="nickname" aria-label="Nickname" placeholder="Your nickname" autocomplete="off" maxlength="20" required pattern=".*\S.*">
+<button>Save score</button>
+</form>
+<div id="feedback" role="status"></div>
+<ol id="list"></ol>
+<small>Saved in this browser only · Best score per nickname</small>
+</dialog>
 <script>
 const $=s=>document.querySelector(s),board=$('canvas'),c=board.getContext('2d')
 const particles=['γ','e⁻','e⁺'],green='#a6f58b',blue='#78daff',gold='#ffd16d',white='#eff7fa'
@@ -69,7 +95,74 @@ function fitBoard(){
 window.onresize=()=>{if(state==='ready')reset()}
 const flavours=['e','μ','τ']
 let weak,qcd,key
+const panel=$('#scores')
+const memoryScores=new Map()
+function readScores(id){
+ if(memoryScores.has(id))return memoryScores.get(id)
+ try{
+   const rows=JSON.parse(localStorage.getItem(id))
+   if(Array.isArray(rows))return rows.filter(r=>r&&typeof r.name==='string'&&Number.isSafeInteger(r.points)&&r.points>=0).slice(0,20)
+ }catch{}
+ return []
+}
+const playerId=name=>name.normalize('NFC').toLowerCase()
+function rankScores(rows,name,points){
+ const existing=rows.find(r=>playerId(r.name)===playerId(name))
+ if(existing&&existing.points>=points)return rows
+ return [...rows.filter(r=>r!==existing),{name,points}]
+   .sort((a,b)=>b.points-a.points).slice(0,20)
+}
+function renderScores(rows,highlight=-1){
+ const list=$('#list')
+ list.replaceChildren()
+ if(!rows.length)list.textContent='No scores yet.'
+ rows.forEach((row,i)=>{
+   const li=document.createElement('li')
+   for(const value of [i+1,row.name,row.points]){
+     const cell=document.createElement('div')
+     cell.textContent=value
+     li.append(cell)
+   }
+   if(i===highlight)li.className='mine'
+   list.append(li)
+ })
+ list.scrollTop=0
+ list.querySelector('.mine')?.scrollIntoView({block:'nearest'})
+}
+function showScores(finished){
+ if(state==='playing')toggle()
+ $('#title').textContent=(qcd?'QCD':weak?'W decays':'QED')+' · Top 20'
+ $('#result').textContent=finished?score+' points · '+message:''
+ $('#entry').hidden=!finished
+ $('#nickname').value=''
+ $('#close').textContent=finished?'Skip':'Close'
+ $('#feedback').textContent=''
+ renderScores(readScores(key+'Top20'))
+ panel.showModal()
+ if(finished)$('#nickname').focus()
+}
+$('#ranking').onclick=()=>showScores(false)
+$('#close').onclick=()=>panel.close()
+$('#entry').onsubmit=e=>{
+ e.preventDefault()
+ const name=$('#nickname').value.trim().replace(/\s+/g,' ')
+ if(!name||$('#entry').hidden)return
+ const id=key+'Top20',rows=readScores(id)
+ const updated=rankScores(rows,name,score)
+ const rank=updated.findIndex(r=>playerId(r.name)===playerId(name))
+ let msg=rank<0?'Outside the top 20 this time.':updated===rows?'Your best stays at #'+(rank+1)+'.':'You placed #'+(rank+1)+'!'
+ if(rank>=0&&updated!==rows){
+   try{localStorage.setItem(id,JSON.stringify(updated));memoryScores.delete(id)}
+   catch{memoryScores.set(id,updated);msg+=' Storage unavailable. Kept until reload.'}
+ }
+ $('#entry').hidden=true
+ $('#feedback').textContent=msg
+ $('#close').textContent='Close'
+ $('#close').focus()
+ renderScores(updated,rank)
+}
 function stage(){
+ if(panel.open)panel.close()
  clearTimeout(timer)
  weak=location.hash==='#w'
  qcd=location.hash==='#qcd'
@@ -276,7 +369,7 @@ function updateHeader(){
    ?'Fill ? with '+head+'. Match the charge and flavour. W⁻ gives an antineutrino (bar), W⁺ a neutrino.'
    :'Fill ? with '+head+'. Trace a W decay back to its parent, or complete a Z or virtual photon pair to follow the opposite charge.'
  $('#info').textContent=message
- $('button').textContent=({playing:'Pause',ready:'Play',paused:'Resume',over:'Retry',won:'Play again'})[state]
+ $('#play').textContent=({playing:'Pause',ready:'Play',paused:'Resume',over:'Retry',won:'Play again'})[state]
 }
 function draw(){
  updateHeader()
@@ -296,7 +389,7 @@ function draw(){
  }
 }
 function schedule(){timer=setTimeout(step,Math.max(180,360-score*.8))}
-function stop(reason){state='over';message=reason;draw()}
+function stop(reason){state='over';message=reason;draw();showScores(true)}
 function step(){
  dir=queue.shift()??dir
  const p=body[0]+dir
@@ -314,7 +407,7 @@ function step(){
  if(score>best){best=score;try{localStorage[key]=best}catch{}}
  deal()
  }
- draw();if(state==='playing')schedule()
+ draw();if(state==='playing')schedule();else if(state==='won')showScores(true)
 }
 function toggle(){
  clearTimeout(timer)
@@ -326,8 +419,9 @@ function steer(d){
  if(state==='ready')toggle()
  if(state==='playing'&&queue.length<2&&Math.abs(queue.at(-1)??dir)!==Math.abs(d))queue.push(d)
 }
-$('button').onclick=toggle
+$('#play').onclick=toggle
 window.onkeydown=e=>{
+ if(panel.open)return
  const d=({arrowup:-N,w:-N,arrowdown:N,s:N,arrowleft:-1,a:-1,arrowright:1,d:1})[e.key.toLowerCase()]
  if(d||e.code==='Space'){e.preventDefault();if(!e.repeat)d?steer(d):toggle()}
 }

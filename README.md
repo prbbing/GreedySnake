@@ -8,6 +8,12 @@ Open `index.html` in a browser. No installation, build step or account is requir
 
 In QED, try both opening moves. Go straight to connect two photon lines, or turn up to complete the electron–positron vertex. Each match adds one segment and 10 points. A mismatch, a wall or your own tail ends the round. The best score stays in your browser.
 
+## Classroom leaderboards
+
+After each round, enter a nickname and select **Save score**, or choose **Skip**. Use **Top 20** to see the current stage’s rankings. Opening the list pauses play.
+
+Each stage keeps the highest score per nickname, ignoring capitalisation. Earlier entries win ties. Use distinct nicknames on a shared device. Scores and nicknames stay in this browser profile and are visible to anyone using it. Clearing site data removes them. No data is sent to a leaderboard server.
+
 ## Stage 1 · QED
 
 Blue labels show incoming particles. A blue question mark asks which external particle would complete the vertex, treating all three legs as outgoing.

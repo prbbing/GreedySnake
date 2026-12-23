@@ -6,7 +6,18 @@ const html = fs.readFileSync(__dirname + '/index.html', 'utf8')
 const script = html.split('<script>')[1].split('</script>')[0]
 const noop = () => {}
 const canvas = { getContext: () => new Proxy({}, { get: () => noop }) }
-const env = { assert, location: {hash:""}, document: { querySelectorAll:()=>[], querySelector: () => canvas }, window: {},
+const elements=new Map()
+function element(){
+ return {append:noop,replaceChildren:noop,querySelector:noop,focus:noop,
+   showModal(){this.open=true},close(){this.open=false}}
+}
+function select(selector){
+ if(['canvas','section'].includes(selector))return canvas
+ if(!elements.has(selector))elements.set(selector,element())
+ return elements.get(selector)
+}
+const storage=new Map()
+const env = { assert,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}, location: {hash:""}, document: { querySelectorAll:()=>[], querySelector:select,createElement:element }, window: {},
   setTimeout: noop, clearTimeout: noop }
 vm.runInNewContext(script + `
 for (const direction of [1, -N]) {
@@ -111,6 +122,33 @@ for(const particle of ['g','q','q̄','γ']){
      if(t.error)assert.equal(message,t.error)
    }
  }
+}
+for(const hash of ['#qed','#w','#qcd']){
+ location.hash=hash
+ stage()
+ const id=key+'Top20'
+ assert.equal(readScores(id).length,0)
+ function submit(name,points){
+   reset()
+   score=points
+   stop('Test')
+   assert.ok(panel.open)
+   $('#nickname').value=name
+   $('#entry').onsubmit({preventDefault(){}})
+   assert.ok($('#entry').hidden)
+   panel.close()
+ }
+ for(let i=0;i<25;i++)submit('Player '+i,i*10)
+ assert.equal(readScores(id).length,20)
+ assert.equal(readScores(id)[19].points,50)
+ submit(' player 5 ',300)
+ submit('PLAYER 5',20)
+ assert.equal(readScores(id)[0].points,300)
+ assert.equal(readScores(id)[1].points,240)
+ reset();toggle();showScores(false)
+ assert.equal(state,'paused')
+ assert.ok($('#entry').hidden)
+ panel.close()
 }
 `,env)
 console.log('Opening moves, vertex rules, placement and mismatch checks passed.')
