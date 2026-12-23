@@ -87,7 +87,16 @@ for(const particle of ['g','q','q̄','γ']){
    reset()
    head=particle
    assert.ok(!t.legs.some(k=>/W|Z/.test(k)))
-   const allowed=['ggg','gggg','gqq̄','γqq̄'].includes(t.legs.join(''))
+   assert.equal(t.legs[t.entry],particle)
+   assert.notEqual(t.entry,t.next)
+   let blanks=0
+   const originalLabel=label
+   label=(value,...args)=>{if(value==='?')blanks++;originalLabel(value,...args)}
+   strongDiagram(t)
+   label=originalLabel
+   assert.equal(blanks,1)
+   const allowed=t.legs.every(k=>k==='g')||
+     (['g','γ'].includes(t.legs[0])&&t.legs.includes('q')&&t.legs.includes('q̄'))
    assert.equal(!t.error,allowed)
    cards=[{...t,x:(N-1)/2+10,y:(rows-1)/2}]
    toggle()

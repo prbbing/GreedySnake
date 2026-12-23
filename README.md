@@ -36,7 +36,7 @@ With a charged lepton head, find a W decay with that daughter missing to trace b
 
 ## Stage 3 · QCD
 
-[Start with a gluon](https://prbbing.github.io/GreedySnake/#qcd). Travel straight for the three-gluon vertex or turn up for the four-gluon vertex. Match the blue leg exactly, then follow the gold one. Curly lines represent gluons and wavy lines represent photons.
+[Start with a gluon](https://prbbing.github.io/GreedySnake/#qcd). Travel straight for the three-gluon vertex or turn up for the four-gluon vertex. Fill the blue question mark with your current head, then follow the gold leg. Both g and γ can complete the same q q̄ pair. Curly lines represent gluons and wavy lines represent photons.
 
 | Allowed vertex | What to look for |
 | --- | --- |
@@ -46,7 +46,7 @@ With a charged lepton head, find a W decay with that daughter missing to trace b
 
 **Challenge** — Start with g, follow q or q̄, reach γ and return to g. Each catch selects a new leg in a separate puzzle. The arrows above describe vertex structure, with virtual particles allowed. Quark flavour and colour indices are suppressed.
 
-Leptons carry no colour charge. A direct gluon–lepton coupling, a mixed quark–lepton vertex or a direct γgg vertex ends the round. A valid diagram with a mismatched blue leg also ends the round.
+Leptons carry no colour charge. A direct gluon–lepton coupling, a mixed quark–lepton vertex or a direct γgg vertex ends the round. Two quarks or two antiquarks cannot replace a quark–antiquark pair.
 
 ## Development
 
