@@ -1,4 +1,6 @@
-# GreedySnake · Particle physics
+# Particularly Greedy Snake
+
+Bingxuan Liu created this game with GPT-6.3 Astra. Inspired by the classic Greedy Snake game, it helps students new to particle physics get familiar with interaction vertices in the Standard Model.
 
 A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed), [W decays](https://prbbing.github.io/GreedySnake/#w), [QCD](https://prbbing.github.io/GreedySnake/#qcd) or [Higgs](https://prbbing.github.io/GreedySnake/#higgs). Each stage tracks its own best score. The gold leg becomes your next particle.
 

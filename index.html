@@ -2,13 +2,16 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GreedySnake · Particle physics</title>
+<title>Particularly Greedy Snake</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#091722;color:#eff7fa;font:14px system-ui}
 main{height:100svh;padding:10px 1vw;display:flex;flex-direction:column;gap:7px}
 header,article,nav,.tips{display:flex;align-items:center;gap:12px}
 header,.tips{justify-content:space-between}
+main>header{flex-wrap:wrap;gap:5px 12px}
+.intro{margin:0;color:#b9cddd;font-size:clamp(12px,1.1vw,14px);line-height:1.35}
+@media(max-width:1250px){main>header nav{width:100%}}
 h1{font-size:25px;letter-spacing:-1px;margin:0}
 span,b,strong{color:#a6f58b}
 small{font:bold 13px monospace;color:#b6ccda}
@@ -54,7 +57,7 @@ input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff
 </style>
 <main>
 <header>
-<h1>Greedy<span>Snake</span></h1>
+<h1>Particularly <span>Greedy Snake</span></h1>
 <small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small>
 <nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><a href="#higgs">04 · Higgs</a><select id="difficulty" aria-label="Difficulty">
 <option value="easy">Easy Mode</option>
@@ -62,6 +65,7 @@ input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff
 <option value="hard">Hard Mode</option>
 </select><button id="play">Play</button><button id="ranking">Top 20</button></nav>
 </header>
+<p class="intro">Bingxuan Liu created this game with GPT-6.3 Astra. Inspired by the classic Greedy Snake game, it helps students new to particle physics get familiar with interaction vertices in the Standard Model.</p>
 <article>
 <small>HEAD</small><strong id="head"></strong>
 <div id="rule"></div>
