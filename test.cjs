@@ -74,5 +74,34 @@ for(const [w,h] of [[1440,740],[390,610],[1024,768]]){
  assert.equal(head,"μ⁻")
  assert.ok(cards.every(t=>!body.some(p=>inside(p,t))))
 }
+location.hash='#qcd'
+stage()
+assert.equal(key,'qcdSnake')
+assert.equal(cards[0].legs.length,3)
+assert.equal(cards[1].legs.length,4)
+for(const particle of ['g','q','q̄','γ']){
+ head=particle
+ const choices=strongCards()
+ assert.ok(choices.some(t=>t.input===head&&!t.error))
+ for(const t of choices){
+   reset()
+   head=particle
+   assert.ok(!t.legs.some(k=>/W|Z/.test(k)))
+   const allowed=['ggg','gggg','gqq̄','γqq̄'].includes(t.legs.join(''))
+   assert.equal(!t.error,allowed)
+   cards=[{...t,x:(N-1)/2+10,y:(rows-1)/2}]
+   toggle()
+   for(let n=0;n<7;n++)step()
+   if(allowed&&t.input===particle){
+     assert.equal(score,10)
+     assert.equal(head,t.out)
+     assert.equal(state,'playing')
+   }else{
+     assert.equal(state,'over')
+     assert.equal(score,0)
+     if(t.error)assert.equal(message,t.error)
+   }
+ }
+}
 `,env)
 console.log('Opening moves, vertex rules, placement and mismatch checks passed.')

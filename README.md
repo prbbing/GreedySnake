@@ -1,6 +1,6 @@
 # GreedySnake · Particle physics
 
-A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed) or [W decays](https://prbbing.github.io/GreedySnake/#w). Each stage tracks its own best score. The gold leg becomes your next particle.
+A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed), [W decays](https://prbbing.github.io/GreedySnake/#w) or [QCD](https://prbbing.github.io/GreedySnake/#qcd). Each stage tracks its own best score. The gold leg becomes your next particle.
 
 ## Play
 
@@ -33,6 +33,20 @@ Start with W⁻. Go straight for an electron or turn up for a muon. Fill the blu
 With a charged lepton head, find a W decay with that daughter missing to trace back to the W. Or complete a Z or virtual photon (γ*) decay to follow the other member of the pair.
 
 **Challenge** — Reach W⁺ from W⁻ in three catches. Try W⁻ → e⁻ + ν̅ₑ, then Z → e⁻ + e⁺, then W⁺ → e⁺ + νₑ. These are three separate puzzles. Selecting the other particle in a pair changes which charge you follow. A neutral vertex preserves charge along a lepton line.
+
+## Stage 3 · QCD
+
+[Start with a gluon](https://prbbing.github.io/GreedySnake/#qcd). Travel straight for the three-gluon vertex or turn up for the four-gluon vertex. Match the blue leg exactly, then follow the gold one. Curly lines represent gluons and wavy lines represent photons.
+
+| Allowed vertex | What to look for |
+| --- | --- |
+| ggg or gggg | Three or four gluon lines meeting at one point |
+| g → q q̄ | A gluon attached to a quark and its antiquark |
+| γ → q q̄ | A photon attached to a quark and its antiquark through the electromagnetic interaction |
+
+**Challenge** — Start with g, follow q or q̄, reach γ and return to g. Each catch selects a new leg in a separate puzzle. The arrows above describe vertex structure, with virtual particles allowed. Quark flavour and colour indices are suppressed.
+
+Leptons carry no colour charge. A direct gluon–lepton coupling, a mixed quark–lepton vertex or a direct γgg vertex ends the round. A valid diagram with a mismatched blue leg also ends the round.
 
 ## Development
 
