@@ -123,7 +123,50 @@ for(const particle of ['g','q','q̄','γ']){
    }
  }
 }
-for(const hash of ['#qed','#w','#qcd']){
+location.hash='#higgs'
+stage()
+assert.equal(cards.length,8)
+assert.equal(cards[1].legs.join(''),'Hγγ')
+assert.equal(cards[6].legs.join(''),'Hγγ')
+assert.ok(cards[1].loop&&!cards[6].loop&&cards[6].error)
+assert.equal(cards.filter(t=>t.loop).length,2)
+assert.equal(cards.filter(t=>t.error).length,2)
+assert.ok(cards.some(t=>t.legs.join('')==='HHHH'))
+for(const d of [1,-N]){
+ reset();steer(d)
+ for(let n=0;n<7;n++)step()
+ assert.equal(head,d===1?'H':'γ')
+ assert.equal(score,10)
+}
+const pairs=['bb̄','τ⁻τ⁺','cc̄','μ⁻μ⁺','e⁻e⁺','tt̄','W⁺W⁻','ZZ','HH','HHH']
+for(const particle of new Set(['H',...fermions.flat(),...vectors.flat(),...loops.flat()])){
+ head=particle
+ const choices=higgsCards()
+ assert.ok(choices.some(t=>!t.error&&t.out==='H'))
+ for(const t of choices){
+   reset()
+   head=particle
+   const pair=t.legs.slice(1)
+   const allowed=t.loop?['γγ','gg'].includes(pair.join('')):
+      pairs.includes(pair.join(''))||pairs.includes(pair.slice().reverse().join(''))
+   assert.equal(!t.error,allowed,t.legs.join(' '))
+   assert.equal(t.legs[t.entry],head)
+   assert.notEqual(t.entry,t.next)
+   let blanks=0
+   const previous=label
+   label=(v,...args)=>{if(v==='?')blanks++;previous(v,...args)}
+   diagram(t)
+   label=previous
+   assert.equal(blanks,1)
+   cards=[{...t,x:(N-1)/2+10,y:(rows-1)/2}]
+   toggle()
+   for(let n=0;n<7;n++)step()
+   assert.equal(state,allowed?'playing':'over')
+   assert.equal(score,allowed?10:0)
+   if(allowed)assert.equal(head,t.out)
+ }
+}
+for(const hash of ['#qed','#w','#qcd','#higgs']){
  location.hash=hash
  stage()
  const id=key+'Top20'

@@ -12,7 +12,7 @@ header,.tips{justify-content:space-between}
 h1{font-size:25px;letter-spacing:-1px;margin:0}
 span,b,strong{color:#a6f58b}
 small{font:bold 13px monospace;color:#b6ccda}
-nav{gap:5px}
+nav{gap:5px;flex-wrap:wrap}
 nav a,button{padding:8px 14px;background:#183447;color:#c5d7e3;border-radius:9px;text-decoration:none;font:bold 14px system-ui;border:none;cursor:pointer}
 nav a[aria-current],button{background:#a6f58b;color:#091722}
 button{min-width:100px}
@@ -56,7 +56,7 @@ input{min-width:0;flex:1;padding:10px;border-radius:8px;border:1px solid #78daff
 <header>
 <h1>Greedy<span>Snake</span></h1>
 <small>SCORE <b id="score">0</b> · BEST <b id="best">0</b></small>
-<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><button id="play">Play</button><button id="ranking">Top 20</button></nav>
+<nav><a href="#qed">01 · QED</a><a href="#w">02 · W decays</a><a href="#qcd">03 · QCD</a><a href="#higgs">04 · Higgs</a><button id="play">Play</button><button id="ranking">Top 20</button></nav>
 </header>
 <article>
 <small>HEAD</small><strong id="head"></strong>
@@ -94,7 +94,7 @@ function fitBoard(){
 }
 window.onresize=()=>{if(state==='ready')reset()}
 const flavours=['e','μ','τ']
-let weak,qcd,key
+let weak,qcd,higgs,key
 const panel=$('#scores')
 const memoryScores=new Map()
 function readScores(id){
@@ -131,7 +131,7 @@ function renderScores(rows,highlight=-1){
 }
 function showScores(finished){
  if(state==='playing')toggle()
- $('#title').textContent=(qcd?'QCD':weak?'W decays':'QED')+' · Top 20'
+ $('#title').textContent=(higgs?'Higgs':qcd?'QCD':weak?'W decays':'QED')+' · Top 20'
  $('#result').textContent=finished?score+' points · '+message:''
  $('#entry').hidden=!finished
  $('#nickname').value=''
@@ -166,18 +166,19 @@ function stage(){
  clearTimeout(timer)
  weak=location.hash==='#w'
  qcd=location.hash==='#qcd'
- key=qcd?'qcdSnake':weak?'weakSnake':'qedSnake'
+ higgs=location.hash==='#higgs'
+ key=higgs?'higgsSnake':qcd?'qcdSnake':weak?'weakSnake':'qedSnake'
  best=0
  try{best=Number(localStorage[key])||0}catch{}
  for(const a of document.querySelectorAll('nav a')){
-   if(a.hash===(qcd?'#qcd':weak?'#w':'#qed'))a.setAttribute('aria-current','page')
+   if(a.hash===(higgs?'#higgs':qcd?'#qcd':weak?'#w':'#qed'))a.setAttribute('aria-current','page')
    else a.removeAttribute('aria-current')
  }
  reset()
 }
 window.onhashchange=stage
 const xy=p=>[p%N,Math.floor(p/N)]
-const nameOf=k=>weak||qcd?k:particles[k]
+const nameOf=k=>weak||qcd||higgs?k:particles[k]
 const opposite=s=>s==='⁻'?'⁺':'⁻'
 const nu=(f,s)=>(s==='⁻'?'ν̅':'ν')+f
 function weakCards(){
@@ -237,6 +238,51 @@ function strongRule(){
  if(head==='γ')return 'Fill ? with γ beside a quark and an antiquark. Follow the gold leg.'
  return 'Fill ? with '+head+'. Look for '+(head==='q'?'q̄':'q')+' beside g or γ. The bar means antiquark.'
 }
+// A card represents a coupling, independent of on-shell decay thresholds.
+const fermions=[['b','b̄'],['τ⁻','τ⁺'],['c','c̄'],['μ⁻','μ⁺'],['e⁻','e⁺'],['t','t̄']]
+const vectors=[['W⁺','W⁻'],['Z','Z']]
+const loops=[['g','g'],['γ','γ']]
+const pick=items=>items[Math.floor(Math.random()*items.length)]
+function higgsCards(){
+ const card=(pair,entry,next,loop=false,error='')=>{
+   const legs=['H',...pair]
+   legs[entry]=head
+   return {legs,entry,next,input:head,out:legs[next],loop,error}
+ }
+ const direct='Hgg and Hγγ need a loop in the Standard Model.'
+ const mismatch='The Higgs needs a matching particle–antiparticle pair.'
+ if(head==='H'){
+   const f=score?pick(fermions):fermions[0]
+   const v=score?pick(vectors):vectors[0]
+   return [
+     card(['H','H'],0,1),card(loops[1],0,1,true),
+     card(f,0,pick([1,2])),card(v,0,pick([1,2])),
+     card(loops[0],0,1,true),card(['H','H','H'],0,1),
+     card(score?pick(loops):loops[1],0,1,false,direct),
+     card(pick([['W⁺','W⁺'],['τ⁻','μ⁺'],['b','c̄']]),0,1,false,mismatch)
+   ]
+ }
+ const pair=[...fermions,...vectors,...loops].find(p=>p.includes(head))
+ const partner=pair[1-pair.indexOf(head)]
+ const loop=loops.includes(pair)
+ const matching=[head,partner]
+ const traps=loop
+   ?[card(matching,1,0,false,direct),
+     card([head,head==='γ'?'g':'γ'],1,0,true,'A single gluon cannot carry colour into H and γ.')]
+   :[card([head,head==='Z'?'W⁺':head],1,0,false,mismatch),
+     card([head,head.startsWith('b')?'τ⁺':'b'],1,0,false,mismatch)]
+ return [card(matching,1,0,loop),card(matching,1,2,loop),...traps]
+}
+function higgsRule(){
+ if(head==='H')return 'Fill ? with H. Look for Higgs self-couplings, matching fermion or W/Z pairs, or a top loop for γγ and gg.'
+ if(head==='γ'||head==='g')return 'Fill ? with '+head+'. Find H and another '+head+' connected by a top-quark triangle.'
+ return 'Fill ? with '+head+'. Find H and the matching antiparticle. Z is its own antiparticle.'
+}
+function higgsResult(t){
+ const type=t.loop?'One-loop top triangle':t.legs.every(k=>k==='H')
+   ?t.legs.length+'-Higgs self-coupling':vectors.flat().includes(t.legs[1])?'Higgs–vector coupling':'Yukawa coupling'
+ return type+' · '+t.legs.join(' ')+' · Follow '+t.out
+}
 function inside(p,t){
  const [x,y]=xy(p)
  return Math.abs(x-t.x)<=3&&Math.abs(y-t.y)<=3
@@ -252,9 +298,10 @@ function deal(){
  }
  if(!score)slots=[[10,0],[0,-10],[4-cx,cy-4],[cx-4,cy-4],[4-cx,4-cy],[cx-4,4-cy]]
    .map(([x,y])=>({x:cx+x,y:cy+y}))
+ if(higgs&&!score)slots.push({x:cx,y:cy+10},{x:cx-10,y:cy})
  if(slots.length<3){state='won';message='Board mastered! You filled the available diagram space.';return}
- if(weak||qcd){
-   cards=(qcd?strongCards():weakCards()).slice(0,slots.length).map(t=>({
+ if(weak||qcd||higgs){
+   cards=(higgs?higgsCards():qcd?strongCards():weakCards()).slice(0,slots.length).map(t=>({
      ...t,...slots.splice(score?Math.floor(Math.random()*slots.length):0,1)[0]
    }))
    return
@@ -268,8 +315,8 @@ function deal(){
  })
 }
 function reset(){
- score=0;head=qcd?'g':weak?'W⁻':0;dir=1;queue=[];state='ready'
- message=qcd?'Straight for three gluons, up for four. Avoid lepton traps.':weak?'Go straight for an electron or up for a muon. Watch for mismatched flavours.':'Start straight for the γ line on the right, or turn up for the e⁺e⁻ pair.'
+ score=0;head=higgs?'H':qcd?'g':weak?'W⁻':0;dir=1;queue=[];state='ready'
+ message=higgs?'Straight for three Higgs legs, up for a top-quark loop. Vertices can include virtual particles.':qcd?'Straight for three gluons, up for four. Avoid lepton traps.':weak?'Go straight for an electron or up for a muon. Watch for mismatched flavours.':'Start straight for the γ line on the right, or turn up for the e⁺e⁻ pair.'
  updateHeader()
  fitBoard()
  const mid=(N*rows-1)/2
@@ -317,16 +364,31 @@ function weakDiagram(t){
  }else label(t.partner,43,59,32,color)
  box(-7,-7,14,14,7,white)
 }
+function triangle(){
+ const corners=[[-30,0],[23,-33],[23,33]]
+ for(let j=0;j<3;j++){
+   const [x,y]=corners[j],[u,v]=corners[(j+1)%3]
+   c.save();c.translate(x,y);leg(1,u-x,v-y,white);c.restore()
+   box(x-4,y-4,8,8,4,white)
+ }
+ label('t',5,-1,24,white)
+ return corners
+}
 function strongDiagram(t){
- const coords=t.legs.length===4
+ const origins=t.loop?triangle():null
+ const coords=t.loop?[[-61,0,-59,-24],[60,-40,55,-62],[60,40,55,60]]:t.legs.length===4
    ?[[-39,-37,-52,-59],[39,-37,52,-59],[39,37,52,57],[-39,37,-52,57]]
    :[[-55,0,-54,-24],[42,-36,47,-58],[42,36,47,57]]
  t.legs.forEach((k,j)=>{
-   const [x,y,lx,ly]=coords[j]
+   const [ex,ey,lx,ly]=coords[j]
+   const [ox,oy]=origins?origins[j]:[0,0]
+   const x=ex-ox,y=ey-oy
+   c.save();c.translate(ox,oy)
    if(j===t.entry){
      c.save();c.strokeStyle=blue;c.lineWidth=3;c.setLineDash([6,6])
      c.beginPath();c.moveTo(0,0);c.lineTo(x*.86,y*.86);c.stroke();c.restore()
-     label('?',y===0?-62:lx,y===0?0:ly,34,blue)
+     c.restore()
+     label('?',y===0?-68:lx,y===0?0:ly,34,blue)
      return
    }
    const color=j===t.next?gold:white
@@ -339,16 +401,22 @@ function strongDiagram(t){
        c.lineTo(len*n/120+6*Math.sin(a),7*Math.cos(a))
      }
      c.lineTo(len,0);c.stroke();c.restore()
-   }else leg(k==='γ'?0:k==='q'||k==='e⁻'?1:2,x,y,color)
-   label(k==='q̄'?'q':k,lx,ly,30,color)
-   if(k==='q̄')box(lx-9,ly-15,18,2,1,color)
+   }else if(k==='H'){
+     c.strokeStyle=color;c.lineWidth=4;c.setLineDash([8,5])
+     c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.stroke()
+   }else if(['γ','W⁺','W⁻','Z'].includes(k))leg(0,x,y,color)
+   else leg(k.endsWith('̄')||k.endsWith('⁺')?2:1,x,y,color)
+   c.restore()
+   const bar=k.endsWith('̄')
+   label(bar?k[0]:k,lx,ly,k.length>1&&!bar?26:30,color)
+   if(bar)box(lx-9,ly-(k==='q̄'?15:19),18,2,1,color)
  })
- box(-7,-7,14,14,7,white)
+ if(!t.loop)box(-7,-7,14,14,7,white)
 }
 function diagram(t){
  c.save();c.translate(t.x*60+30,t.y*60+30);c.scale(2.1,2.1)
  box(-86,-86,172,172,18,'#29465c');box(-83,-83,166,166,16,'#112637')
- if(qcd){strongDiagram(t);c.restore();return}
+ if(qcd||higgs){strongDiagram(t);c.restore();return}
  if(weak){weakDiagram(t);c.restore();return}
  if(t.gap){
  c.strokeStyle=blue;c.lineWidth=3;c.setLineDash([6,6]);c.beginPath();c.moveTo(-48,0);c.lineTo(0,0);c.stroke();c.setLineDash([])
@@ -365,7 +433,7 @@ function diagram(t){
 function updateHeader(){
  $('#score').textContent=score;$('#best').textContent=best
  $('#head').textContent=nameOf(head)
- $('#rule').textContent=qcd?strongRule():!weak?rules[head]:head[0]==='W'
+ $('#rule').textContent=higgs?higgsRule():qcd?strongRule():!weak?rules[head]:head[0]==='W'
    ?'Fill ? with '+head+'. Match the charge and flavour. W⁻ gives an antineutrino (bar), W⁺ a neutrino.'
    :'Fill ? with '+head+'. Trace a W decay back to its parent, or complete a Z or virtual photon pair to follow the opposite charge.'
  $('#info').textContent=message
@@ -380,7 +448,7 @@ function draw(){
  body.forEach((p,i)=>{
  const [x,y]=xy(p)
  box(x*60+2,y*60+2,56,56,15,i?'#58b392':green)
- if(!i)label(nameOf(head),x*60+30,y*60+28,weak?33:42,'#091722')
+ if(!i)label(nameOf(head),x*60+30,y*60+28,weak||higgs?33:42,'#091722')
  })
  if(['paused','over','won'].includes(state)){
  box(0,0,board.width,board.height,0,'#04111bbb')
@@ -396,13 +464,13 @@ function step(){
  if(p<0||p>=N*rows||Math.abs(p%N-body[0]%N)>1)return stop('You hit the wall.')
  const t=cards.find(t=>inside(p,t))
  if(body.slice(0,t?body.length:-1).includes(p))return stop('You caught your tail.')
- if(t&&qcd&&t.error)return stop(t.error)
+ if(t&&t.error)return stop(t.error)
  if(t&&weak&&!t.valid)return stop('The charged lepton and neutrino flavours must match.')
  if(t&&t.input!==head)return stop('That diagram needs '+nameOf(t.input)+'. Your head was '+nameOf(head)+'.')
  body.unshift(p)
  if(!t)body.pop()
  else{
- message=qcd?(t.legs.every(k=>k==='g')?t.legs.length+'-gluon vertex':t.legs[0]+' → q q̄')+'. Follow '+t.out+' next.':weak?t.parent+' → '+t.charged+' + '+t.partner+'. Follow '+t.out+' next.':particles[head]+(t.gap?' completed the vertex.':' joined the matching line.')+' Follow '+particles[t.out]+' next.'
+ message=higgs?higgsResult(t):qcd?(t.legs.every(k=>k==='g')?t.legs.length+'-gluon vertex':t.legs[0]+' → q q̄')+'. Follow '+t.out+' next.':weak?t.parent+' → '+t.charged+' + '+t.partner+'. Follow '+t.out+' next.':particles[head]+(t.gap?' completed the vertex.':' joined the matching line.')+' Follow '+particles[t.out]+' next.'
  head=t.out;score+=10
  if(score>best){best=score;try{localStorage[key]=best}catch{}}
  deal()

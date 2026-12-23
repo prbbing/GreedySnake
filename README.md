@@ -1,6 +1,6 @@
 # GreedySnake · Particle physics
 
-A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed), [W decays](https://prbbing.github.io/GreedySnake/#w) or [QCD](https://prbbing.github.io/GreedySnake/#qcd). Each stage tracks its own best score. The gold leg becomes your next particle.
+A classroom game about connecting particles at Feynman vertices on a responsive board with at least 31 × 31 cells. Choose [QED](https://prbbing.github.io/GreedySnake/#qed), [W decays](https://prbbing.github.io/GreedySnake/#w), [QCD](https://prbbing.github.io/GreedySnake/#qcd) or [Higgs](https://prbbing.github.io/GreedySnake/#higgs). Each stage tracks its own best score. The gold leg becomes your next particle.
 
 ## Play
 
@@ -53,6 +53,19 @@ With a charged lepton head, find a W decay with that daughter missing to trace b
 **Challenge** — Start with g, follow q or q̄, reach γ and return to g. Each catch selects a new leg in a separate puzzle. The arrows above describe vertex structure, with virtual particles allowed. Quark flavour and colour indices are suppressed.
 
 Leptons carry no colour charge. A direct gluon–lepton coupling, a mixed quark–lepton vertex or a direct γgg vertex ends the round. Two quarks or two antiquarks cannot replace a quark–antiquark pair.
+
+## Stage 4 · Higgs
+
+[Start with H](https://prbbing.github.io/GreedySnake/#higgs). Compare the two photon cards directly above and below the snake. Both have two photons. Only the upper card contains a top-quark triangle. Why does that matter?
+
+* **Self-interactions** — Follow the dashed Higgs lines. The three- and four-Higgs vertices represent the trilinear and quartic couplings.
+* **Yukawa interactions** — Complete a same-flavour fermion–antifermion pair. Examples include bottom, charm and top quarks and the three charged leptons.
+* **Vector bosons** — Look for W⁺W⁻ or ZZ. Two equally charged W bosons fail charge conservation.
+* **One-loop diagrams** — Hgg and Hγγ have no elementary tree-level vertex in the Standard Model. The triangle marked t illustrates a virtual top quark circulating in the loop. This is one contribution. W bosons also contribute to H → γγ.
+
+The puzzles test couplings. They omit kinematics and branching fractions. A 125 GeV Higgs cannot decay into two on-shell top quarks or two on-shell Higgs bosons. In its WW and ZZ decays at least one vector boson is off shell.
+
+Further reading: [ATLAS on Higgs self-couplings](https://atlas.cern/Updates/Briefing/First-Tri-Higgs-Search) and [CERN lecture on loop-induced Higgs decays](https://indico.cern.ch/event/763013/contributions/3358697/attachments/1813182/2962418/Higgs-1.pdf#page=34).
 
 ## Development
 
